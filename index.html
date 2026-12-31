@@ -5,7 +5,7 @@ body{margin:0;user-select:none;-webkit-user-select:none;background:radial-gradie
 main{position:relative;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;container-type:inline-size}
 img,canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 main{isolation:isolate}
-#bloom{top:45.2%;height:auto;transform:translateY(-50%)}#flower{touch-action:none;cursor:grab}#flower:active{cursor:grabbing}#dust{position:fixed;mix-blend-mode:screen}
+#bloom{top:45.2%;height:auto;transform:translateY(-50%)}#dust{position:fixed;mix-blend-mode:screen}
 button{font:italic 5.2cqw Georgia,serif;background:none;border:none;color:inherit;cursor:pointer;position:absolute;padding:0;touch-action:manipulation}
 button:focus-visible{outline:2px solid #efb383}
 #flower{inset:19% 1% 28%;border-radius:50%}
@@ -36,7 +36,9 @@ body{touch-action:none;-webkit-touch-callout:none}
 #stem{position:absolute;inset:0;pointer-events:none;transform-origin:50% 45.2%;transition:transform 2.1s cubic-bezier(.3,.6,.35,1)}
 .open #stem{transform:scale(.78)}
 .wide .open #stem{transform:translateY(-4.2%) scale(.62);transition-duration:4.1s}
-#flower{touch-action:none;-webkit-touch-callout:none}
+body,#flower{cursor:default}
+#flower{appearance:none;-webkit-appearance:none;touch-action:none;-webkit-touch-callout:none}
+body.turning,body.turning #flower,body.turning main button{cursor:grabbing}
 .open #flower{inset:26% 11% 35%}
 .wide .open #flower{inset:25% 17% 42%}
 #note{position:absolute;inset:0;pointer-events:none;transition:opacity .55s,transform 2.8s}
@@ -284,6 +286,7 @@ function track(e){
  if(held)return
  if(Math.hypot(dx,dy)>(e.pointerType==='touch'?8:3)){drag=true;clearTimeout(holdTimer)}
  if(!drag||!down.rotate||!draw)return
+ if(!down.turning){down.turning=true;document.body.classList.add('turning')}
  tx=down.angle-dx*2*Math.PI/down.width
  ty=Math.max(-.22,Math.min(.25,down.tilt+dy/down.width))
  const list=down.samples
@@ -311,9 +314,10 @@ document.addEventListener('pointerup',e=>{
  tip=1.1*Math.tanh((ty-b0)*scale/1.1)
  coastTime=performance.now();wakeScene()
  }
+ document.body.classList.remove('turning')
  down=null
 })
-function cancel(){endHold();down=null;stopSpin()}
+function cancel(){document.body.classList.remove('turning');endHold();down=null;stopSpin()}
 document.addEventListener('pointercancel',cancel)
 window.addEventListener('blur',cancel)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()})
@@ -607,7 +611,12 @@ addEventListener('resize',field)
 const ribbon=[]
 let pen=0,lastMove=0
 function ink(e,fresh=false){
- if(quiet||vista.open||down?.rotate||e.target.closest?.('button')||e.pointerType==='touch'&&e.type==='pointermove'&&!e.buttons)return
+ if(quiet||vista.open)return
+ if(down?.rotate||e.target.closest?.('button:not(#flower)')){
+  lastMove=-Infinity
+  return
+ }
+ if(e.pointerType==='touch'&&e.type==='pointermove'&&!e.buttons)return
  const now=performance.now(),x=e.clientX,y=e.clientY
  const prev=ribbon.at(-1)
  if(fresh||now-lastMove>140||prev&&Math.hypot(x-prev.x,y-prev.y)>120)pen++
